@@ -4,6 +4,15 @@
 ## MA52109 practical - Task 5
 ###
 
+"""
+Agglomerative (hierarchical) clustering for cluster_maker.
+
+Provides agglomerative_clustering, a wrapper around scikit-learn's
+AgglomerativeClustering with the same (labels, centroids) interface as the
+k-means functions, and radial_features, which converts points to their
+distance from a centre so that ring-shaped clusters can be separated.
+"""
+
 from __future__ import annotations
 
 from typing import Optional, Tuple

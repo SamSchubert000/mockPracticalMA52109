@@ -1,14 +1,13 @@
-###
-## cluster_maker: agglomerative clustering demo
-## MA52109 practical - Task 5
-##
-## Shows that the agglomerative module separates the four concentric rings
-## in data/difficult_dataset.csv, where k-means and agglomerative clustering
-## on the raw coordinates both fail.
-##
-## Usage (from the project root):
-##     python demo/demo_agglomerative.py [path/to/data.csv]
-###
+"""
+Agglomerative clustering demo (MA52109 practical, Task 5).
+
+Shows that the agglomerative module separates the four concentric rings in
+data/difficult_dataset.csv, where k-means and agglomerative clustering on the
+raw coordinates both fail.
+
+Usage (from the project root):
+    python demo/demo_agglomerative.py [path/to/data.csv]
+"""
 
 from __future__ import annotations
 
@@ -26,7 +25,9 @@ import pandas as pd
 
 from cluster_maker import (
     agglomerative_clustering,
+    cluster_colour,
     plot_clusters_2d,
+    plot_silhouette_scores,
     radial_features,
     select_features,
     silhouette_score_sklearn,
@@ -133,30 +134,16 @@ def plot_side_by_side(X: np.ndarray, results: List[Tuple[str, np.ndarray]],
 def plot_radius_histogram(radii: np.ndarray, labels: np.ndarray, path: str) -> None:
     """Save a histogram of distances from the centre, coloured by cluster."""
     n_clusters = len(np.unique(labels))
-    norm = matplotlib.colors.Normalize(vmin=0, vmax=max(n_clusters - 1, 1))
     fig, ax = plt.subplots()
     for cluster_id in range(n_clusters):
         ax.hist(radii[labels == cluster_id], bins=20,
-                color=plt.get_cmap("tab10")(norm(cluster_id)),
+                color=cluster_colour(cluster_id, n_clusters),
                 label=f"Ring {cluster_id}")
     ax.set_xlabel("Distance from centre")
     ax.set_ylabel("Number of points")
     ax.set_title("Distances from the centre form four separate groups")
-    ax.legend()
-    fig.tight_layout()
-    fig.savefig(path, dpi=150)
-    plt.close(fig)
-
-
-def plot_silhouette_scores(scores: pd.DataFrame, best_k: int, path: str) -> None:
-    """Save a bar chart of silhouette score (on radii) against k."""
-    colours = ["tab:orange" if k == best_k else "tab:blue" for k in scores["k"]]
-    fig, ax = plt.subplots()
-    ax.bar(scores["k"], scores["silhouette"], color=colours)
-    ax.set_xlabel("Number of clusters (k)")
-    ax.set_ylabel("Silhouette score (on distance from centre)")
-    ax.set_title(f"Choosing k: silhouette is highest at k = {best_k}")
-    ax.set_xticks(scores["k"])
+    ax.set_ylim(top=ax.get_ylim()[1] * 1.2)  # room for the legend above the bars
+    ax.legend(loc="upper center", ncol=n_clusters)
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -204,7 +191,12 @@ def main(args: List[str]) -> None:
     best_k = int(scores.loc[scores["silhouette"].idxmax(), "k"])
     print(f"Best number of clusters: k = {best_k}")
     saved["silhouette"] = os.path.join(OUTPUT_DIR, "silhouette_by_k.png")
-    plot_silhouette_scores(scores, best_k, saved["silhouette"])
+    fig_sil, ax_sil = plot_silhouette_scores(
+        scores["k"].tolist(), scores["silhouette"].tolist(), best_k=best_k,
+        title=f"Choosing k: silhouette is highest at k = {best_k}")
+    ax_sil.set_ylabel("Silhouette score (on distance from centre)")
+    fig_sil.savefig(saved["silhouette"], dpi=150)
+    plt.close(fig_sil)
 
     labels, _ = agglomerative_clustering(R, best_k)
     labels = order_by_radius(labels, radii)

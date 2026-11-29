@@ -8,18 +8,32 @@
 ## file 'demo_data.csv' in folder 'data/'.
 ###
 
+"""
+k-means demo for cluster_maker.
+
+Runs k-means for k = 2, 3, 4, 5 on a CSV file, saves a cluster plot and a
+labelled CSV for each k, and compares the runs with a silhouette bar chart.
+
+Usage (from the project root):
+    python demo/cluster_plot.py data/demo_data.csv
+"""
+
 from __future__ import annotations
 
 import os
 import sys
 from typing import List
 
-import pandas as pd
+import matplotlib
+
+matplotlib.use("Agg")  # save figures to file without opening windows
+
 import matplotlib.pyplot as plt
+import pandas as pd
 
-from cluster_maker import run_clustering
+from cluster_maker import plot_silhouette_scores, run_clustering
 
-OUTPUT_DIR = "demo_output"
+OUTPUT_DIR = os.path.join("demo_output", "cluster_plot")
 K_VALUES = (2, 3, 4, 5)
 
 
@@ -46,7 +60,11 @@ def main(args: List[str]) -> None:
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     # The CSV is assumed to have two or more numeric columns
-    df = pd.read_csv(input_path)
+    try:
+        df = pd.read_csv(input_path)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError) as err:
+        print(f"Error: could not read {input_path} as CSV ({err}).")
+        sys.exit(1)
     numeric_cols = [
         col for col in df.columns
         if pd.api.types.is_numeric_dtype(df[col])
@@ -98,18 +116,6 @@ def main(args: List[str]) -> None:
     metrics_csv = os.path.join(OUTPUT_DIR, f"{base}_metrics.csv")
     metrics_df.to_csv(metrics_csv, index=False)
 
-    # Bar chart of silhouette score against k
-    if "silhouette" in metrics_df.columns:
-        fig, ax = plt.subplots()
-        ax.bar(metrics_df["k"], metrics_df["silhouette"])
-        ax.set_xlabel("Number of clusters (k)")
-        ax.set_ylabel("Silhouette score")
-        ax.set_title("Silhouette score for different k")
-        ax.set_xticks(metrics_df["k"])
-        stats_path = os.path.join(OUTPUT_DIR, f"{base}_silhouette.png")
-        fig.savefig(stats_path, dpi=150)
-        plt.close(fig)
-
     print("\n" + "=" * 60)
     print("Summary")
     print("=" * 60)
@@ -117,8 +123,14 @@ def main(args: List[str]) -> None:
     best_k = int(metrics_df.loc[metrics_df["silhouette"].idxmax(), "k"])
     print(f"\nHighest silhouette score at k = {best_k} "
           "(higher means better-separated clusters).")
+
+    fig, _ = plot_silhouette_scores(
+        metrics_df["k"].tolist(), metrics_df["silhouette"].tolist(), best_k=best_k,
+        title=f"Silhouette score for different k (best: k = {best_k})")
+    fig.savefig(os.path.join(OUTPUT_DIR, f"{base}_silhouette.png"), dpi=150)
+    plt.close(fig)
     print(f"\nAll outputs saved in: {OUTPUT_DIR}/")
-    print(f"  - cluster plots and labelled CSVs for each k")
+    print("  - cluster plots and labelled CSVs for each k")
     print(f"  - {base}_metrics.csv (metrics table)")
     print(f"  - {base}_silhouette.png (silhouette bar chart)")
 

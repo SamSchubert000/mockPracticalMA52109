@@ -21,7 +21,7 @@ For an input CSV (for example `data/demo_data.csv`), the script:
 - runs k-means for k = 2, 3, 4 and 5;
 - saves, for each k, a cluster plot and a CSV of the data with cluster labels;
 - saves a table of inertia and silhouette for every k, and a bar chart of silhouette against k;
-- prints a summary and identifies the k with the highest silhouette score
+- prints a summary and identifies tdo i need he k with the highest silhouette score
   (k = 3 for `demo_data.csv`).
 
 All outputs are saved in `demo_output/`.

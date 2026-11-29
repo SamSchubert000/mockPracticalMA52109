@@ -41,7 +41,13 @@ from .evaluation import (
 )
 
 # --- Plotting ---
-from .plotting_clustered import plot_clusters_2d, plot_elbow
+from .plotting_clustered import (
+    plot_clusters_2d,
+    plot_elbow,
+    plot_silhouette_scores,
+    plot_pairwise_clusters,
+    cluster_colour,
+)
 
 # --- High-level interface ---
 from .interface import run_clustering
@@ -81,6 +87,9 @@ __all__ = [
     # Plotting
     "plot_clusters_2d",
     "plot_elbow",
+    "plot_silhouette_scores",
+    "plot_pairwise_clusters",
+    "cluster_colour",
 
     # High-level orchestration
     "run_clustering",

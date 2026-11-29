@@ -1,7 +1,10 @@
-###
-## cluster_maker - unit tests for preprocessing.py
-## MA52109 practical
-###
+"""
+Unit tests for cluster_maker/preprocessing.py.
+
+Each test targets a specific way preprocessing could go wrong and silently
+damage the clustering results. Each was checked by temporarily introducing
+the bug it describes into preprocessing.py and confirming the test fails.
+"""
 
 import unittest
 

@@ -1,14 +1,14 @@
-###
-## cluster_maker: clustering analysis of simulated_data.csv
-## MA52109 practical - Task 4
-##
-## Determines a plausible number of clusters in data/simulated_data.csv
-## using only the clustering tools in cluster_maker, and saves plots
-## that show why the chosen clustering is appropriate.
-##
-## Usage (from the project root):
-##     python demo/simulated_clustering.py [path/to/data.csv]
-###
+"""
+Clustering analysis of data/simulated_data.csv (MA52109 practical, Task 4).
+
+Determines a plausible number of clusters using only the clustering tools in
+cluster_maker, and saves plots that show why the chosen clustering is
+appropriate: silhouette and elbow curves, the cluster plot, and a pairwise
+plot of all four features.
+
+Usage (from the project root):
+    python demo/simulated_clustering.py [path/to/data.csv]
+"""
 
 from __future__ import annotations
 
@@ -28,6 +28,8 @@ from cluster_maker import (
     calculate_descriptive_statistics,
     compute_inertia,
     plot_elbow,
+    plot_pairwise_clusters,
+    plot_silhouette_scores,
     run_clustering,
     select_features,
     silhouette_score_sklearn,
@@ -47,6 +49,12 @@ def print_header(title: str) -> None:
     print("\n" + "=" * 64)
     print(title)
     print("=" * 64)
+
+
+def save_figure(fig: plt.Figure, path: str) -> None:
+    """Save a figure to file and close it, so no plot window is left open."""
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
 
 
 def load_data(path: str) -> pd.DataFrame:
@@ -116,64 +124,6 @@ def stability_check(X: np.ndarray, k: int) -> List[float]:
     return scores
 
 
-def cluster_colour(cluster_id: int, n_clusters: int):
-    """
-    Return the colour used for a cluster, matching plot_clusters_2d in
-    cluster_maker (the tab10 colormap scaled over the cluster labels).
-    """
-    norm = matplotlib.colors.Normalize(vmin=0, vmax=max(n_clusters - 1, 1))
-    return plt.get_cmap("tab10")(norm(cluster_id))
-
-
-def plot_silhouette_scores(scores: pd.DataFrame, best_k: int, path: str) -> None:
-    """Save a bar chart of silhouette score against k, highlighting the best k."""
-    colours = ["tab:orange" if k == best_k else "tab:blue" for k in scores["k"]]
-    fig, ax = plt.subplots()
-    ax.bar(scores["k"], scores["silhouette"], color=colours)
-    ax.set_xlabel("Number of clusters (k)")
-    ax.set_ylabel("Silhouette score")
-    ax.set_title(f"Silhouette score by k (best: k = {best_k})")
-    ax.set_xticks(scores["k"])
-    fig.tight_layout()
-    fig.savefig(path, dpi=150)
-    plt.close(fig)
-
-
-def plot_pairwise(df: pd.DataFrame, feature_cols: List[str],
-                  labels: np.ndarray, path: str) -> None:
-    """
-    Save a scatter matrix of every pair of features, coloured by cluster.
-
-    This shows the clusters in the original units across all features,
-    not only the first two used by plot_clusters_2d.
-    """
-    n = len(feature_cols)
-    cluster_ids = np.unique(labels)
-    fig, axes = plt.subplots(n, n, figsize=(2.6 * n, 2.6 * n))
-    for i, row_col in enumerate(feature_cols):
-        for j, col_col in enumerate(feature_cols):
-            ax = axes[i, j]
-            for cluster_id in cluster_ids:
-                colour = cluster_colour(cluster_id, len(cluster_ids))
-                mask = labels == cluster_id
-                if i == j:
-                    ax.hist(df.loc[mask, row_col], bins=12, alpha=0.6, color=colour)
-                else:
-                    ax.scatter(df.loc[mask, col_col], df.loc[mask, row_col],
-                               color=colour, s=8, label=f"Cluster {cluster_id}")
-            if i == n - 1:
-                ax.set_xlabel(col_col)
-            if j == 0:
-                ax.set_ylabel(row_col)
-    handles, names = axes[0, 1].get_legend_handles_labels()
-    fig.legend(handles, names, loc="upper center", ncol=len(cluster_ids),
-               bbox_to_anchor=(0.5, 0.965), markerscale=2)
-    fig.suptitle("Pairwise feature plots coloured by cluster (diagonal: histograms)")
-    fig.tight_layout(rect=(0, 0, 1, 0.94))
-    fig.savefig(path, dpi=150)
-    plt.close(fig)
-
-
 def main(args: List[str]) -> None:
     """Run the full analysis and print a summary of the findings."""
     if len(args) > 1:
@@ -208,7 +158,10 @@ def main(args: List[str]) -> None:
     best_sil = scores["silhouette"].max()
 
     saved["silhouette"] = os.path.join(OUTPUT_DIR, "silhouette_by_k.png")
-    plot_silhouette_scores(scores, best_k, saved["silhouette"])
+    fig_sil, _ = plot_silhouette_scores(scores["k"].tolist(), scores["silhouette"].tolist(),
+                                        best_k=best_k,
+                                        title=f"Silhouette score by k (best: k = {best_k})")
+    save_figure(fig_sil, saved["silhouette"])
 
     # 4. Final clustering through the package's high-level interface
     print_header(f"Step 2: final clustering with k = {best_k}")
@@ -228,8 +181,7 @@ def main(args: List[str]) -> None:
     saved["cluster_plot"] = os.path.join(OUTPUT_DIR, "cluster_plot.png")
     result["fig_cluster"].axes[0].set_title(
         f"k-means clusters (k = {best_k}), standardised features 1 and 2")
-    result["fig_cluster"].savefig(saved["cluster_plot"], dpi=150)
-    plt.close(result["fig_cluster"])
+    save_figure(result["fig_cluster"], saved["cluster_plot"])
 
     saved["elbow"] = os.path.join(OUTPUT_DIR, "elbow.png")
     fig_elbow, ax_elbow = plot_elbow(scores["k"].tolist(), scores["inertia"].tolist(),
@@ -237,11 +189,11 @@ def main(args: List[str]) -> None:
     ax_elbow.axvline(best_k, color="tab:orange", linestyle="--",
                      label=f"chosen k = {best_k}")
     ax_elbow.legend()
-    fig_elbow.savefig(saved["elbow"], dpi=150)
-    plt.close(fig_elbow)
+    save_figure(fig_elbow, saved["elbow"])
 
     saved["pairwise"] = os.path.join(OUTPUT_DIR, "pairwise_features.png")
-    plot_pairwise(df, feature_cols, labels, saved["pairwise"])
+    fig_pairs, _ = plot_pairwise_clusters(df, feature_cols, labels)
+    save_figure(fig_pairs, saved["pairwise"])
 
     sizes = pd.Series(labels).value_counts().sort_index()
     centres = result["data"].groupby("cluster")[feature_cols].mean()
