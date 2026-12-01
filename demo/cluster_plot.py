@@ -59,7 +59,11 @@ def main(args: List[str]) -> None:
             input_path=input_path,
             feature_cols=feature_cols,
             algorithm="kmeans",
-            k = min(k, 3),
+            # k = min(k, 3),
+            # Wrong: min(k, 3) capped the number of clusters at 3, so the runs for
+            # k = 4 and k = 5 silently used 3 clusters and gave identical metrics.
+            # Passing k directly makes each run use the k it reports.
+            k = k,
             standardise=True,
             output_path=os.path.join(OUTPUT_DIR, f"{base}_clustered_k{k}.csv"),
             random_state=42,
@@ -86,9 +90,15 @@ def main(args: List[str]) -> None:
     metrics_df.to_csv(metrics_csv, index=False)
 
     # Plot some statistics (no elbow: avoid inertia vs k)
-    if "silhouette_score" in metrics_df.columns:
+    # if "silhouette_score" in metrics_df.columns:
+    # Wrong: run_clustering stores this metric under the key "silhouette", so a
+    # "silhouette_score" column never exists, the condition was always False and
+    # the bar chart was never made. Checking "silhouette" lets the plot be created.
+    if "silhouette" in metrics_df.columns:
         plt.figure()
-        plt.bar(metrics_df["k"], metrics_df["silhouette_score"])
+        # plt.bar(metrics_df["k"], metrics_df["silhouette_score"])
+        # Wrong: same misnamed column; it would raise a KeyError once the check passes.
+        plt.bar(metrics_df["k"], metrics_df["silhouette"])
         plt.xlabel("k")
         plt.ylabel("Silhouette score")
         plt.title("Silhouette score for different k")
